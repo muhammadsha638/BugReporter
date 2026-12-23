@@ -277,7 +277,18 @@
   }
 
   function closeModal(id) {
-    document.getElementById(id).classList.add('hidden');
+    const modal = id ? document.getElementById(id) : null;
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.querySelector('.modal-panel')?.classList.remove('modal-static-bounce');
+  }
+
+  function bounceModal(modal) {
+    const panel = modal?.querySelector('.modal-panel');
+    if (!panel) return;
+    panel.classList.remove('modal-static-bounce');
+    void panel.offsetWidth; // restart animation on repeated outside clicks
+    panel.classList.add('modal-static-bounce');
   }
 
   function confirmAction(title, message, okLabel, onConfirm) {
@@ -2148,9 +2159,35 @@
       }
     });
 
-    // Modal close triggers
+    // Modal close triggers (only explicit close/cancel buttons — outside clicks bounce instead of closing)
+    let modalMouseDownTarget = null;
+    document.addEventListener('mousedown', (e) => {
+      modalMouseDownTarget = e.target;
+    });
     document.querySelectorAll('[data-close-modal]').forEach((el) => {
       el.addEventListener('click', () => closeModal(el.dataset.closeModal));
+    });
+    document.querySelectorAll('.modal').forEach((modal) => {
+      const panel = modal.querySelector('.modal-panel');
+      if (panel) {
+        panel.addEventListener('animationend', (e) => {
+          if (e.animationName === 'modalStaticBounce') {
+            panel.classList.remove('modal-static-bounce');
+          }
+        });
+      }
+      modal.addEventListener('click', (e) => {
+        const target = e.target;
+        const downTarget = modalMouseDownTarget;
+        modalMouseDownTarget = null;
+        if (!(target instanceof Element)) return;
+        const isOutside = target === modal || target.classList.contains('modal-backdrop');
+        if (!isOutside) return;
+        if (downTarget instanceof Element && downTarget.closest('.modal-panel')) return;
+        if (!modal.classList.contains('hidden')) {
+          bounceModal(modal);
+        }
+      });
     });
 
     // Confirm OK

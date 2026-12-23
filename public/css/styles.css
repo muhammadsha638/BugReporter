@@ -2115,12 +2115,14 @@ textarea:focus {
 .modal-backdrop {
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(2px);
 }
 
 .modal-panel {
   position: relative;
+  z-index: 1;
   width: 100%;
   max-height: 90vh;
   background: var(--surface);
@@ -2129,6 +2131,38 @@ textarea:focus {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transform-origin: center center;
+}
+
+.modal-panel.modal-static-bounce {
+  animation: modalStaticBounce 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes modalStaticBounce {
+  0% {
+    transform: scale(1);
+    box-shadow: var(--shadow-lg);
+  }
+
+  35% {
+    transform: scale(1.018);
+    box-shadow: 0 24px 55px rgba(15, 23, 42, 0.22), 0 0 0 3px rgba(79, 70, 229, 0.22);
+  }
+
+  70% {
+    transform: scale(0.996);
+  }
+
+  100% {
+    transform: scale(1);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-panel.modal-static-bounce {
+    animation: none;
+  }
 }
 
 .modal-lg {
