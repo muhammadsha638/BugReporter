@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BugReporter — Issue &amp; Bug Tracker</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%234f46e5%22/><path d=%22M50 24c-10 0-18 8-18 18v16c0 10 8 18 18 18s18-8 18-18V42c0-10-8-18-18-18z%22 fill=%22white%22/><circle cx=%2243%22 cy=%2246%22 r=%224%22 fill=%22%234f46e5%22/><circle cx=%2257%22 cy=%2246%22 r=%224%22 fill=%22%234f46e5%22/><path d=%22M32 38l-10-6M68 38l10-6M30 52H18M70 52h12M32 64l-10 6M68 64l10 6%22 stroke=%22white%22 stroke-width=%225%22 stroke-linecap=%22round%22/></svg>" />
+</head>
+<body>
+  <!-- Auth View -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/>
+            <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/>
+            <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/>
+            <path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/>
+            <path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/>
+            <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/>
+            <path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>BugReporter</h1>
+          <p class="auth-subtitle">SQLite 3 Issue &amp; Bug Tracking Workspace</p>
+        </div>
+      </div>
+
+      <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form" autocomplete="on">
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" required placeholder="you@company.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required placeholder="Enter your password" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="login-submit">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Project Picker Screen (Card View after login) -->
+  <div id="projects-screen" class="projects-screen hidden">
+    <header class="projects-topbar">
+      <div class="projects-brand">
+        <div class="brand-logo brand-logo-sm" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/>
+            <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/>
+            <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/>
+            <path d="M12 20v-9"/><path d="M6 13H2"/><path d="M22 13h-4"/>
+          </svg>
+        </div>
+        <span class="brand-name">BugReporter</span>
+      </div>
+      <div class="projects-topbar-right">
+        <button type="button" class="btn btn-primary btn-sm" id="projects-new-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span>New Project</span>
+        </button>
+        <a href="/profile" class="projects-user-pill" id="projects-profile-link" title="Profile settings">
+          <span class="avatar avatar-sm" id="projects-avatar">?</span>
+          <span id="projects-user-name">User</span>
+        </a>
+        <button type="button" class="icon-btn" id="projects-logout-btn" title="Sign out" aria-label="Sign out">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+    <main class="projects-container">
+      <div class="projects-hero">
+        <h1>Select a Project</h1>
+        <p>Choose a project workspace to view its dashboard, bug reports, and activity.</p>
+      </div>
+      <div id="projects-grid" class="projects-grid"></div>
+    </main>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo brand-logo-sm" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/>
+            <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/>
+            <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/>
+            <path d="M12 20v-9"/><path d="M6 13H2"/><path d="M22 13h-4"/>
+          </svg>
+        </div>
+        <span class="brand-name">BugReporter</span>
+      </div>
+
+      <a href="/projects" class="active-project-switch" id="sidebar-project-switch" title="Switch project">
+        <span class="project-dot" id="sidebar-project-dot"></span>
+        <div class="project-switch-info">
+          <div class="project-switch-name" id="sidebar-project-name">Select Project</div>
+          <div class="project-switch-key" id="sidebar-project-key">—</div>
+        </div>
+        <span class="project-switch-cta">Switch</span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Primary">
+        <a href="/dashboard" class="nav-item active" data-nav="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="/bugs" class="nav-item" data-nav="bugs">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>All Bugs</span>
+          <span class="nav-badge" id="nav-count-all">0</span>
+        </a>
+        <a href="/assigned" class="nav-item" data-nav="assigned">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+          <span>Assigned to Me</span>
+          <span class="nav-badge nav-badge-accent" id="nav-count-assigned">0</span>
+        </a>
+        <a href="/reported" class="nav-item" data-nav="reported">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+          <span>Reported by Me</span>
+        </a>
+        <a href="/team" class="nav-item" data-nav="team">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Team</span>
+        </a>
+        <a href="/profile" class="nav-item" data-nav="profile">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Profile</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <a href="/profile" class="user-card-link" id="sidebar-profile-link" title="Edit profile">
+            <div class="avatar" id="sidebar-avatar">?</div>
+            <div class="user-info">
+              <div class="user-name" id="sidebar-user-name">User</div>
+              <div class="user-role" id="sidebar-user-role">member</div>
+            </div>
+          </a>
+          <button type="button" class="icon-btn" id="logout-btn" title="Sign out" aria-label="Sign out">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          </button>
+        </div>
+        <div class="db-badge">
+          <span class="status-dot"></span>
+          <span>SQLite 3 Connected</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <div class="global-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="global-search-input" placeholder="Search bugs by key, title, description… ( / )" />
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-primary" id="new-bug-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span>Report Bug</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <!-- Rendered dynamically by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Create / Edit Bug Modal -->
+  <div id="bug-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bug-modal-title">
+    <div class="modal-backdrop" data-close-modal="bug-modal"></div>
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <h2 id="bug-modal-title">Report a New Bug</h2>
+        <button type="button" class="icon-btn" data-close-modal="bug-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="bug-form" class="modal-body">
+        <input type="hidden" id="bug-form-id" />
+        <div id="bug-form-error" class="alert alert-error hidden"></div>
+
+        <div class="form-group">
+          <label for="bf-title">Title <span class="req">*</span></label>
+          <input id="bf-title" type="text" required minlength="3" maxlength="180" placeholder="Short, clear summary of the bug" />
+        </div>
+
+        <div class="form-group">
+          <label for="bf-description">Description <span class="req">*</span></label>
+          <textarea id="bf-description" rows="4" required minlength="3" placeholder="Describe what happened and any useful context…"></textarea>
+        </div>
+
+        <div class="form-grid-4">
+          <div class="form-group">
+            <label for="bf-status">Status</label>
+            <select id="bf-status">
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="in_review">In Review</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="bf-priority">Priority</label>
+            <select id="bf-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="bf-severity">Severity</label>
+            <select id="bf-severity">
+              <option value="minor">Minor</option>
+              <option value="moderate" selected>Moderate</option>
+              <option value="major">Major</option>
+              <option value="blocker">Blocker</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="bf-category">Category</label>
+            <select id="bf-category">
+              <option value="bug">Bug</option>
+              <option value="ui">UI</option>
+              <option value="performance">Performance</option>
+              <option value="security">Security</option>
+              <option value="api">API</option>
+              <option value="database">Database</option>
+              <option value="feature">Feature</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="bf-steps">Steps to Reproduce</label>
+          <textarea id="bf-steps" rows="3" placeholder="1. Go to …&#10;2. Click …&#10;3. Observe error"></textarea>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="bf-expected">Expected Behavior</label>
+            <textarea id="bf-expected" rows="2" placeholder="What should happen?"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="bf-actual">Actual Behavior</label>
+            <textarea id="bf-actual" rows="2" placeholder="What actually happened?"></textarea>
+          </div>
+        </div>
+
+        <div class="form-group" id="bf-files-group">
+          <label for="bf-files">Screenshots / Attachments <span class="muted">(optional, up to 5 files, max 10 MB each — or press Ctrl+V to paste)</span></label>
+          <input id="bf-files" type="file" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.log,.csv,.json,.md,.zip" />
+          <div id="bf-files-preview" class="pending-files-list hidden"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="bug-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="bug-form-submit">Create Bug</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Project Modal -->
+  <div id="project-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+    <div class="modal-backdrop" data-close-modal="project-modal"></div>
+    <div class="modal-panel modal-sm">
+      <div class="modal-header">
+        <h2 id="project-modal-title">Create New Project</h2>
+        <button type="button" class="icon-btn" data-close-modal="project-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="project-form" class="modal-body">
+        <input type="hidden" id="pf-id" />
+        <div id="project-form-error" class="alert alert-error hidden"></div>
+        <div class="form-group">
+          <label for="pf-name">Project Name <span class="req">*</span></label>
+          <input id="pf-name" type="text" required minlength="2" maxlength="80" placeholder="e.g. Web Application" />
+        </div>
+        <div class="form-group" id="pf-key-group">
+          <label for="pf-key">Project Key <span class="req">*</span></label>
+          <input id="pf-key" type="text" required minlength="2" maxlength="10" placeholder="e.g. WEB" style="text-transform:uppercase;" />
+          <small style="color:var(--text-muted); font-size:11.5px;">2–10 letters/numbers. Used as bug ID prefix (e.g. WEB-101).</small>
+        </div>
+        <div class="form-group">
+          <label for="pf-description">Description</label>
+          <textarea id="pf-description" rows="2" maxlength="300" placeholder="Short summary of what this project tracks…"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="pf-image">Project Image <span class="muted">(optional — upload or press Ctrl+V to paste)</span></label>
+          <div class="project-img-picker" id="pf-image-picker">
+            <img id="pf-image-preview" class="project-img-preview hidden" src="" alt="Project image preview" />
+            <div id="pf-image-placeholder" class="project-img-placeholder">
+              <span>Click to choose an image or press <strong>Ctrl+V</strong> to paste</span>
+              <small>PNG, JPG, GIF, WebP · Max 10 MB</small>
+            </div>
+            <input id="pf-image" type="file" accept=".png,.jpg,.jpeg,.gif,.webp" class="hidden" />
+          </div>
+          <div id="pf-image-actions" class="hidden" style="margin-top:6px; display:flex; gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="pf-image-change">Change Image</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="pf-image-remove">Remove</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Project Color</label>
+          <div class="color-swatches" id="pf-color-swatches"></div>
+        </div>
+        <div class="modal-footer" style="margin:0 -20px -20px;">
+          <button type="button" class="btn btn-secondary" data-close-modal="project-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="pf-submit">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-backdrop" data-close-modal="confirm-modal"></div>
+    <div class="modal-panel modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-title">Confirm Action</h2>
+        <button type="button" class="icon-btn" data-close-modal="confirm-modal" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" class="confirm-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Preview -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Attachment preview">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close preview">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <img id="lightbox-img" src="" alt="Preview" />
+    <div class="lightbox-caption" id="lightbox-caption"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

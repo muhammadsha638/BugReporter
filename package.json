@@ -1,0 +1,26 @@
+{
+  "name": "bugreporter",
+  "version": "1.0.0",
+  "description": "Full-featured BugReporter web application using Node.js, Express, and SQLite 3",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "reset-db": "node -e \"const fs=require('fs'); for(const f of ['data/bugreporter.db','data/bugreporter.db-wal','data/bugreporter.db-shm']) if(fs.existsSync(f)) fs.unlinkSync(f); console.log('Database reset. It will be recreated on next start.');\""
+  },
+  "keywords": [
+    "bug-tracker",
+    "bug-reporter",
+    "sqlite3",
+    "express",
+    "issue-tracker"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.5.0"
+  }
+}
