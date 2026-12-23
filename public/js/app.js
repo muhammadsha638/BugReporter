@@ -453,6 +453,76 @@
     const currentNext = new URLSearchParams(window.location.search).get('next');
     syncUrl(currentNext ? `/login?next=${encodeURIComponent(currentNext)}` : '/login', replaceUrl);
     updateDocumentTitle('Sign In');
+    loadQuickLoginAccounts();
+  }
+
+  async function completeLogin(user, nextUrl) {
+    state.user = user;
+    await refreshProjects();
+    if (nextUrl && nextUrl.startsWith('/') && !nextUrl.startsWith('//') && nextUrl !== '/login' && nextUrl !== '/dashboard' && nextUrl !== '/') {
+      showAppShell();
+      await refreshUsersAndCounts();
+      syncUrl(nextUrl, true);
+      const route = parseLocation();
+      await navigate(route.view === 'login' ? 'projects' : route.view, { ...route, replaceHistory: true });
+    } else {
+      await navigate('projects', { replaceHistory: true });
+    }
+  }
+
+  async function loadQuickLoginAccounts() {
+    const section = document.getElementById('quick-login-section');
+    const list = document.getElementById('quick-login-list');
+    if (!section || !list) return;
+
+    try {
+      const res = await API.quickAccounts();
+      const accounts = Array.isArray(res?.accounts) ? res.accounts : [];
+      if (!res?.enabled || accounts.length === 0) {
+        section.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      list.innerHTML = accounts.map((acc) => `
+        <button type="button" class="demo-pill" data-quick-login="${acc.id}">
+          <span class="quick-user-info">
+            ${avatarHtml(acc.name, acc.avatar_color, 'avatar-sm')}
+            <span class="quick-user-meta">
+              <span class="quick-user-name">${escapeHtml(acc.name)}</span>
+              <span class="quick-user-email">${escapeHtml(acc.email)}</span>
+            </span>
+          </span>
+          <span class="quick-role-badge ${acc.role === 'admin' ? 'role-admin' : ''}">${escapeHtml(acc.role)}</span>
+        </button>
+      `).join('');
+
+      list.querySelectorAll('[data-quick-login]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const errBox = document.getElementById('auth-error');
+          errBox.classList.add('hidden');
+          const submitBtn = document.getElementById('login-submit');
+          const allPills = list.querySelectorAll('[data-quick-login]');
+          allPills.forEach((p) => { p.disabled = true; });
+          submitBtn.disabled = true;
+          try {
+            const nextUrl = new URLSearchParams(window.location.search).get('next');
+            const loginRes = await API.quickLogin(Number(btn.dataset.quickLogin));
+            await completeLogin(loginRes.user, nextUrl);
+          } catch (err) {
+            errBox.textContent = err.message;
+            errBox.classList.remove('hidden');
+          } finally {
+            allPills.forEach((p) => { p.disabled = false; });
+            submitBtn.disabled = false;
+          }
+        });
+      });
+
+      section.classList.remove('hidden');
+    } catch {
+      section.classList.add('hidden');
+    }
   }
 
   function getActiveProject() {
@@ -1880,17 +1950,7 @@
           document.getElementById('login-email').value.trim(),
           document.getElementById('login-password').value
         );
-        state.user = res.user;
-        await refreshProjects();
-        if (nextUrl && nextUrl.startsWith('/') && !nextUrl.startsWith('//') && nextUrl !== '/login' && nextUrl !== '/dashboard' && nextUrl !== '/') {
-          showAppShell();
-          await refreshUsersAndCounts();
-          syncUrl(nextUrl, true);
-          const route = parseLocation();
-          await navigate(route.view === 'login' ? 'projects' : route.view, { ...route, replaceHistory: true });
-        } else {
-          await navigate('projects', { replaceHistory: true });
-        }
+        await completeLogin(res.user, nextUrl);
       } catch (err) {
         errBox.textContent = err.message;
         errBox.classList.remove('hidden');

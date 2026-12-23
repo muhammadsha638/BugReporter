@@ -21,6 +21,48 @@ function createAuthRouter(db) {
     return res.status(403).json({ error: 'Account registration is disabled.' });
   });
 
+  const isQuickLoginEnabled = () =>
+    process.env.NODE_ENV !== 'production' && process.env.DISABLE_QUICK_LOGIN !== 'true';
+
+  // List accounts available for quick login (disabled in production)
+  router.get('/auth/quick-accounts', (_req, res) => {
+    if (!isQuickLoginEnabled()) {
+      return res.json({ enabled: false, accounts: [] });
+    }
+    const accounts = db.prepare(`
+      SELECT id, name, email, role, avatar_color
+      FROM users
+      ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, name ASC
+    `).all();
+    res.json({ enabled: true, accounts });
+  });
+
+  // One-click quick login for local/dev workspaces (disabled in production)
+  router.post('/auth/quick-login', (req, res) => {
+    if (!isQuickLoginEnabled()) {
+      return res.status(403).json({ error: 'Quick login is disabled.' });
+    }
+
+    const userId = Number(req.body?.user_id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ error: 'Valid user_id is required.' });
+    }
+
+    const row = db.prepare(`
+      SELECT id, name, email, role, avatar_color, created_at
+      FROM users WHERE id = ?
+    `).get(userId);
+
+    if (!row) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+
+    const { token } = createSession(db, row.id);
+    setSessionCookie(res, token);
+
+    res.json({ user: row });
+  });
+
   // Sign in
   router.post('/auth/login', (req, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';

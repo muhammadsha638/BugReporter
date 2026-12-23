@@ -44,6 +44,8 @@
     // Auth
     me: () => request('/api/auth/me'),
     login: (email, password) => request('/api/auth/login', { method: 'POST', body: { email, password } }),
+    quickAccounts: () => request('/api/auth/quick-accounts'),
+    quickLogin: (userId) => request('/api/auth/quick-login', { method: 'POST', body: { user_id: userId } }),
     register: (name, email, password) => request('/api/auth/register', { method: 'POST', body: { name, email, password } }),
     logout: () => request('/api/auth/logout', { method: 'POST' }),
     updateProfile: (payload) => request('/api/auth/profile', { method: 'PATCH', body: payload }),
