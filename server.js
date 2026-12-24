@@ -59,12 +59,45 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || 'Internal server error.' });
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`BugReporter running at http://localhost:${PORT}`);
-  console.log(`SQLite 3 database: ${dbPath}`);
-});
+const MAX_PORT_ATTEMPTS = 50;
+let server = null;
+
+function startServer(port, attempt = 0) {
+  const srv = app.listen(port, () => {
+    server = srv;
+    console.log(`BugReporter running at http://localhost:${port}`);
+    console.log(`SQLite 3 database: ${dbPath}`);
+  });
+
+  srv.on('error', (err) => {
+    if (err && err.code === 'EADDRINUSE' && attempt < MAX_PORT_ATTEMPTS && port < 65535) {
+      const nextPort = port + 1;
+      console.log(`Port ${port} is already in use, trying port ${nextPort}...`);
+      startServer(nextPort, attempt + 1);
+      return;
+    }
+    console.error('Failed to start server:', err);
+    try {
+      db.close();
+    } catch {
+      // ignore close errors
+    }
+    process.exit(1);
+  });
+}
+
+startServer(PORT);
 
 function shutdown() {
+  if (!server) {
+    try {
+      db.close();
+    } catch {
+      // ignore close errors
+    }
+    process.exit(0);
+    return;
+  }
   server.close(() => {
     try {
       db.close();
