@@ -51,6 +51,7 @@
     updateProfile: (payload) => request('/api/auth/profile', { method: 'PATCH', body: payload }),
     changePassword: (payload) => request('/api/auth/password', { method: 'PATCH', body: payload }),
     getUsers: () => request('/api/users'),
+    createUser: (payload) => request('/api/users', { method: 'POST', body: payload }),
 
     // Projects
     listProjects: () => request('/api/projects'),

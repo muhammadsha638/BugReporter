@@ -1191,6 +1191,7 @@
             <option value="">All Categories</option>
             ${Object.entries(CATEGORY_LABELS).map(([k, v]) => `<option value="${k}" ${f.category === k ? 'selected' : ''}>${v}</option>`).join('')}
           </select>
+          ${state.view === 'bugs' ? `<select id="f-assignee" title="Filter by assignee"></select>` : ''}
           <select id="f-sort" title="Sort order">
             <option value="updated_desc" ${f.sort === 'updated_desc' ? 'selected' : ''}>Recently Updated</option>
             <option value="created_desc" ${f.sort === 'created_desc' ? 'selected' : ''}>Newest First</option>
@@ -1221,8 +1222,14 @@
       await applyAndLoad();
     }, 240);
 
+    const assigneeFilterEl = main.querySelector('#f-assignee');
+    if (assigneeFilterEl) {
+      populateAssigneeSelect(assigneeFilterEl, 'All Assignees', true);
+      assigneeFilterEl.value = f.assignee || '';
+    }
+
     main.querySelector('#f-search').addEventListener('input', (e) => debouncedSearch(e.target.value));
-    ['status', 'priority', 'severity', 'category', 'sort'].forEach((key) => {
+    ['status', 'priority', 'severity', 'category', 'assignee', 'sort'].forEach((key) => {
       const el = main.querySelector(`#f-${key}`);
       if (el) {
         el.addEventListener('change', (e) => {
@@ -1287,6 +1294,14 @@
           <td>${statusBadge(b.status)}</td>
           <td>${priorityBadge(b.priority)}</td>
           <td>${severityBadge(b.severity)}</td>
+          <td>
+            ${b.assignee_name ? `
+              <div class="assignee-cell">
+                ${avatarHtml(b.assignee_name, b.assignee_color, 'avatar-sm')}
+                <span>${escapeHtml(b.assignee_name)}</span>
+              </div>
+            ` : `<span style="color:var(--text-muted); font-size:12.5px;">Unassigned</span>`}
+          </td>
           <td style="white-space:nowrap; color:var(--text-muted); font-size:12.5px;">${timeAgo(b.updated_at)}</td>
         </tr>
       `).join('');
@@ -1301,6 +1316,7 @@
                 <th>Status</th>
                 <th>Priority</th>
                 <th>Severity</th>
+                <th>Assignee</th>
                 <th>Updated</th>
               </tr>
             </thead>
@@ -1537,6 +1553,13 @@
                     ${Object.entries(CATEGORY_LABELS).map(([k, v]) => `<option value="${k}" ${bug.category === k ? 'selected' : ''}>${v}</option>`).join('')}
                   </select>
                 </div>
+                <div class="meta-field">
+                  <label class="meta-label" for="dm-assignee">Assign To</label>
+                  <select id="dm-assignee" data-patch-field="assignee_id">
+                    <option value="">Unassigned</option>
+                    ${state.users.map((u) => `<option value="${u.id}" ${Number(bug.assignee_id) === Number(u.id) ? 'selected' : ''}>${escapeHtml(u.name)}</option>`).join('')}
+                  </select>
+                </div>
                 <div class="meta-field" style="padding-top:12px; border-top:1px solid var(--border);">
                   <span class="meta-label">Reporter</span>
                   <div class="meta-static">
@@ -1686,6 +1709,37 @@
   }
 
   // ---------- Render: Team ----------
+  let userModalColor = '#4f46e5';
+
+  function openUserModal() {
+    const form = document.getElementById('user-form');
+    form.reset();
+    document.getElementById('user-form-error').classList.add('hidden');
+    document.getElementById('uf-role').value = 'member';
+    userModalColor = AVATAR_COLOR_OPTIONS[Math.floor(Math.random() * AVATAR_COLOR_OPTIONS.length)] || '#4f46e5';
+
+    const swatchesEl = document.getElementById('uf-color-swatches');
+    swatchesEl.innerHTML = AVATAR_COLOR_OPTIONS.map((hex) => `
+      <button
+        type="button"
+        class="color-swatch ${hex.toLowerCase() === userModalColor.toLowerCase() ? 'active' : ''}"
+        style="background:${hex};"
+        data-ucolor="${hex}"
+        title="${hex}"
+        aria-label="Choose avatar color ${hex}"
+      ></button>
+    `).join('');
+    swatchesEl.querySelectorAll('[data-ucolor]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        userModalColor = btn.dataset.ucolor.toLowerCase();
+        swatchesEl.querySelectorAll('[data-ucolor]').forEach((s) => s.classList.toggle('active', s === btn));
+      });
+    });
+
+    openModal('user-modal');
+    setTimeout(() => document.getElementById('uf-name').focus(), 40);
+  }
+
   async function renderTeam() {
     const main = document.getElementById('main-content');
     main.innerHTML = `<div class="empty-state"><p>Loading team members…</p></div>`;
@@ -1693,13 +1747,22 @@
     try {
       const { users } = await API.getUsers();
       state.users = users;
+      const isAdmin = state.user?.role === 'admin';
 
       main.innerHTML = `
         <div class="page-header">
           <div>
             <h1 class="page-title">Team Members</h1>
-            <p class="page-subtitle">${users.length} registered accounts in this BugReporter workspace.</p>
+            <p class="page-subtitle">${users.length} registered account${users.length === 1 ? '' : 's'} in this BugReporter workspace.</p>
           </div>
+          ${isAdmin ? `
+            <div class="header-actions">
+              <button type="button" class="btn btn-primary" id="team-add-user-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span>Add User</span>
+              </button>
+            </div>
+          ` : ''}
         </div>
         <div class="team-grid">
           ${users.map((u) => `
@@ -1726,6 +1789,8 @@
           `).join('')}
         </div>
       `;
+
+      main.querySelector('#team-add-user-btn')?.addEventListener('click', () => openUserModal());
     } catch (err) {
       main.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
     }
@@ -1905,6 +1970,8 @@
     document.getElementById('bug-form-error').classList.add('hidden');
 
     const filesGroup = document.getElementById('bf-files-group');
+    const assigneeSelect = document.getElementById('bf-assignee');
+    populateAssigneeSelect(assigneeSelect, 'Unassigned');
 
     if (bug) {
       document.getElementById('bug-modal-title').textContent = `Edit ${bug.bug_key}`;
@@ -1916,6 +1983,7 @@
       document.getElementById('bf-priority').value = bug.priority || 'medium';
       document.getElementById('bf-severity').value = bug.severity || 'moderate';
       document.getElementById('bf-category').value = bug.category || 'bug';
+      assigneeSelect.value = bug.assignee_id ? String(bug.assignee_id) : '';
       document.getElementById('bf-steps').value = bug.steps_to_reproduce || '';
       document.getElementById('bf-expected').value = bug.expected_behavior || '';
       document.getElementById('bf-actual').value = bug.actual_behavior || '';
@@ -1928,7 +1996,16 @@
       document.getElementById('bf-priority').value = 'medium';
       document.getElementById('bf-severity').value = 'moderate';
       document.getElementById('bf-category').value = 'bug';
+      assigneeSelect.value = '';
       filesGroup.classList.remove('hidden');
+    }
+
+    if (state.users.length === 0) {
+      API.getUsers().then((res) => {
+        state.users = res.users || [];
+        populateAssigneeSelect(assigneeSelect, 'Unassigned');
+        assigneeSelect.value = bug && bug.assignee_id ? String(bug.assignee_id) : '';
+      }).catch(() => {});
     }
 
     openModal('bug-modal');
@@ -2184,6 +2261,7 @@
         priority: document.getElementById('bf-priority').value,
         severity: document.getElementById('bf-severity').value,
         category: document.getElementById('bf-category').value,
+        assignee_id: document.getElementById('bf-assignee').value ? Number(document.getElementById('bf-assignee').value) : null,
         steps_to_reproduce: document.getElementById('bf-steps').value.trim(),
         expected_behavior: document.getElementById('bf-expected').value.trim(),
         actual_behavior: document.getElementById('bf-actual').value.trim(),
@@ -2210,6 +2288,40 @@
           showToast(`Created ${bug.bug_key}`, 'success');
           await refreshUsersAndCounts();
           await navigate('detail', { bugId: bug.id });
+        }
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Add User form submit
+    document.getElementById('user-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('user-form-error');
+      errBox.classList.add('hidden');
+      const submitBtn = document.getElementById('uf-submit');
+      submitBtn.disabled = true;
+
+      const payload = {
+        name: document.getElementById('uf-name').value.trim(),
+        email: document.getElementById('uf-email').value.trim(),
+        password: document.getElementById('uf-password').value,
+        role: document.getElementById('uf-role').value,
+        avatar_color: userModalColor,
+      };
+
+      try {
+        const { user } = await API.createUser(payload);
+        closeModal('user-modal');
+        showToast(`Added user ${user.name}`, 'success');
+        if (state.activeProjectId) {
+          await refreshUsersAndCounts();
+        }
+        if (state.view === 'team') {
+          await renderTeam();
         }
       } catch (err) {
         errBox.textContent = err.message;
@@ -2282,6 +2394,7 @@
           return;
         }
         closeModal('confirm-modal');
+        closeModal('user-modal');
         closeModal('project-modal');
         closeModal('bug-modal');
         closeMobileSidebar();

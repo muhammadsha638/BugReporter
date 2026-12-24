@@ -183,6 +183,58 @@ function createAuthRouter(db) {
     res.json({ ok: true });
   });
 
+  // Create a new user (admin only)
+  router.post('/users', requireAuth(db), (req, res) => {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Only admins can add new users.' });
+    }
+
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const role = req.body?.role === 'admin' ? 'admin' : 'member';
+    const requestedColor = typeof req.body?.avatar_color === 'string' ? req.body.avatar_color.trim().toLowerCase() : '';
+
+    if (name.length < 2 || name.length > 80) {
+      return res.status(400).json({ error: 'Name must be between 2 and 80 characters.' });
+    }
+    if (!isValidEmail(email) || email.length > 120) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    if (password.length < 6 || password.length > 128) {
+      return res.status(400).json({ error: 'Password must be between 6 and 128 characters.' });
+    }
+
+    const allowedColors = (AVATAR_COLORS || [
+      '#4f46e5', '#0891b2', '#059669', '#d97706',
+      '#dc2626', '#7c3aed', '#db2777', '#2563eb',
+    ]).map((c) => c.toLowerCase());
+    const avatarColor = allowedColors.includes(requestedColor) ? requestedColor : pickAvatarColor(name);
+
+    const existing = db.prepare(`SELECT id FROM users WHERE email = ?`).get(email);
+    if (existing) {
+      return res.status(409).json({ error: 'An account with this email address already exists.' });
+    }
+
+    const result = db.prepare(`
+      INSERT INTO users (name, email, password_hash, role, avatar_color)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(name, email, hashPassword(password), role, avatarColor);
+
+    const user = db.prepare(`
+      SELECT id, name, email, role, avatar_color, created_at
+      FROM users WHERE id = ?
+    `).get(Number(result.lastInsertRowid));
+
+    res.status(201).json({
+      user: {
+        ...user,
+        active_assigned_count: 0,
+        reported_count: 0,
+      },
+    });
+  });
+
   // List team members (for assignment dropdowns & team page)
   router.get('/users', requireAuth(db), (req, res) => {
     const users = db.prepare(`
